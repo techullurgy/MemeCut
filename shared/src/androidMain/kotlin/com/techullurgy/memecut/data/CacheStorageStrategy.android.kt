@@ -1,0 +1,29 @@
+package com.techullurgy.memecut.data
+
+import android.content.Context
+import com.techullurgy.memecut.domain.SaveToStorageStrategy
+import com.techullurgy.memecut.domain.StorageHandle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.koin.core.annotation.Singleton
+import java.io.File
+
+@Singleton
+actual class CacheStorageStrategy(
+    private val context: Context
+) : SaveToStorageStrategy {
+    actual override fun giveStorageHandle(fileName: String): StorageHandle {
+        val file = File(context.cacheDir, fileName)
+
+        return object : StorageHandle {
+            override val identifier: String?
+                get() = file.absolutePath
+
+            override suspend fun write(bytes: ByteArray) {
+                withContext(Dispatchers.IO) {
+                    file.writeBytes(bytes)
+                }
+            }
+        }
+    }
+}
