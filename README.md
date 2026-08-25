@@ -1,35 +1,43 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM).
+# MemeCut
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
-
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
-
-### Running the apps
-
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
-
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
-- Web app:
-  - Wasm target (faster, modern browsers): `./gradlew :webApp:wasmJsBrowserDevelopmentRun`
-  - JS target (slower, supports older browsers): `./gradlew :webApp:jsBrowserDevelopmentRun`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+## 1. Description
+**MemeCut** is a feature-rich, cross-platform meme generator and image editor built using Kotlin Multiplatform (KMP) and Compose Multiplatform. Running on Android, iOS, Desktop (JVM), and Web (Wasm/JS), MemeCut provides a flexible canvas for picking meme templates, overlaying customizable text boxes, applying traditional meme typography, and exporting high-resolution images or sharing them directly via target-native share sheets.
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
+## 2. Technical Special Aspects
+- **Interactive Canvas Containers**: Implements `DraggableContainer` and `MemeTextBox` components allowing users to drag, resize, rotate, and position text overlays over image bounds in real time.
+- **Custom Stroke & Fill Typography Engine**: Uses custom text composables (`OutlinedImpactText`, `OutlinedImpactTextField`, `rememberStrokeTextStyle`) to render authentic bold Impact typography with configurable border stroke weights and colors.
+- **Platform-Native Bitmap Abstractions**: Multiplatform expect/actual bitmap export architecture (`BitmapExt`) leveraging native graphics engines (Skia/Skiko, Android Bitmap, CoreGraphics/UIImage on iOS, Java AWT BufferedImage on JVM).
+- **Target Share Sheet Integration**: Native share sheet abstractions (`PlatformShareSheet`) interfacing with Android Intent system, iOS `UIActivityViewController`, and Web Navigator APIs.
+- **Platform Cache Strategy Layer**: Custom `CacheStorageStrategy` handling template asset caching and temporary file persistence across OS file systems.
 
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+---
+
+## 3. Technologies Used
+- **Languages**: Kotlin (Shared UI & Business Logic), Swift (iOS entrypoint wrapper)
+- **UI & Graphics**: Compose Multiplatform, Skia/Skiko Graphics Engine
+- **Dependency Injection**: Koin Multiplatform (`AppModule`)
+- **Navigation**: KMP Navigation / Nav3 (`MemeCutNavKey`, `Route`)
+- **Build System**: Gradle KTS with multi-target deployment plugins
+
+---
+
+## 4. Testing Technologies
+- **Unit & Logic Testing**: `kotlin.test` framework
+- **Target Test Suites**:
+  - `commonTest`: Template state machine, text box manipulation, and action reducer tests
+  - `jvmTest` & `iosTest`: Platform-specific bitmap processing validation
+
+---
+
+## 5. Cloud Technologies
+- N/A (Client-side graphics processing; compatible with Cloud Storage / S3 template CDNs).
+
+---
+
+## 6. ROADMAP
+- [ ] Add support for importing custom user photos and camera image captures.
+- [ ] Support animated GIF & video meme generation with timeline keyframes.
+- [ ] Add stickers, shapes, and image mask overlay tools.
+- [ ] Implement cloud template library syncing and community template discovery.
