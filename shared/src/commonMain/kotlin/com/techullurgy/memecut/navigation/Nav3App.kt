@@ -33,7 +33,7 @@ internal fun <T: MemeCutNavKey> Nav3App(
             entry<MemeEditor> {
                 val templateId = it.templateId
                 val template = remember(templateId) {
-                    memeTemplates.first { it.id == templateId }
+                    memeTemplates.first { t -> t.id == templateId }
                 }
                 MemeEditorScreen(
                     template = template,

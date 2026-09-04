@@ -62,13 +62,13 @@ internal class MemeEditorViewModel(
                 scale = action.scale
             )
 
-            is MemeEditorAction.OnSaveMemeClick -> saveMeme(action.imageBitmap)
+            is MemeEditorAction.OnShareMemeClick -> shareMeme(action.imageBitmap)
             is MemeEditorAction.OnSelectMemeText -> selectMemeText(action.id)
             MemeEditorAction.OnTapOutsideSelectedText -> unselectMemeText()
         }
     }
 
-    private fun saveMeme(memeBitmap: ImageBitmap) {
+    private fun shareMeme(memeBitmap: ImageBitmap) {
         viewModelScope.launch {
             val memeBytes = async(Dispatchers.Default) { memeBitmap.toByteArray() }
 

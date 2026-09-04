@@ -12,13 +12,18 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.techullurgy.memecut.navigation.MemeGallery
 import com.techullurgy.memecut.presentation.core.MemeTemplate
 import com.techullurgy.memecut.presentation.core.memeTemplates
+import com.techullurgy.memecut.ui.theme.AppThemeProvider
+import com.techullurgy.memecut.ui.theme.MemeCutTheme
 import memecut.shared.generated.resources.Res
 import memecut.shared.generated.resources.meme_templates
 import org.jetbrains.compose.resources.painterResource
@@ -29,8 +34,17 @@ internal fun MemeGalleryScreen(
     onMemeTemplateSelect: (MemeTemplate) -> Unit
 ) {
     Scaffold(
+        containerColor = AppThemeProvider.colors.backgroundColor,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = AppThemeProvider.colors.topBarColor,
+                    scrolledContainerColor = AppThemeProvider.colors.topBarColor,
+                    navigationIconContentColor = AppThemeProvider.colors.topBarContentColor,
+                    titleContentColor = AppThemeProvider.colors.topBarContentColor,
+                    actionIconContentColor = AppThemeProvider.colors.topBarContentColor,
+                    subtitleContentColor = AppThemeProvider.colors.topBarContentColor
+                ),
                 title = {
                     Text(
                         text = stringResource(Res.string.meme_templates)
@@ -69,5 +83,13 @@ internal fun MemeGalleryScreen(
                 }
             }
         }
+    }
+}
+
+@Preview
+@Composable
+private fun MemeGalleryScreenPreview() {
+    MemeCutTheme {
+        MemeGalleryScreen {  }
     }
 }

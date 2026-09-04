@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,6 +35,7 @@ import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationD
 import com.techullurgy.memecut.presentation.meme_editor.components.DraggableContainer
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorAction
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
+import com.techullurgy.memecut.ui.theme.icons.arrow_back
 import kotlinx.coroutines.launch
 import memecut.shared.generated.resources.Res
 import memecut.shared.generated.resources.cancel
@@ -100,7 +102,7 @@ private fun MemeEditorScreen(
                 onSaveClick = {
                     scope.launch {
                         val bitmap = layer.toImageBitmap()
-                        onAction(MemeEditorAction.OnSaveMemeClick(bitmap))
+                        onAction(MemeEditorAction.OnShareMemeClick(bitmap))
                     }
                 }
             )
@@ -174,11 +176,10 @@ private fun MemeEditorScreen(
                 modifier = Modifier
                     .align(Alignment.TopStart)
             ) {
-                // TODO: Arrowback Icon
-//                Icon(
-//                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-//                    contentDescription = "Back"
-//                )
+                Icon(
+                    imageVector = arrow_back,
+                    contentDescription = "Back"
+                )
             }
         }
     }

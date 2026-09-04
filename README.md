@@ -1,43 +1,89 @@
 # MemeCut
 
-## 1. Description
-**MemeCut** is a feature-rich, cross-platform meme generator and image editor built using Kotlin Multiplatform (KMP) and Compose Multiplatform. Running on Android, iOS, Desktop (JVM), and Web (Wasm/JS), MemeCut provides a flexible canvas for picking meme templates, overlaying customizable text boxes, applying traditional meme typography, and exporting high-resolution images or sharing them directly via target-native share sheets.
+**MemeCut** is a cross-platform meme creation application built with **Kotlin Multiplatform** and **Compose Multiplatform**, enabling users to create and share memes seamlessly on **Android** and **iOS**. The app provides a simple yet powerful editing experience, allowing users to transform their photos into memes with customizable text overlays and export the final result as a high-quality image.
+
+The project demonstrates a modern multiplatform architecture by sharing business logic and UI across platforms while leveraging native capabilities for image selection and file system access.
 
 ---
 
-## 2. Technical Special Aspects
-- **Interactive Canvas Containers**: Implements `DraggableContainer` and `MemeTextBox` components allowing users to drag, resize, rotate, and position text overlays over image bounds in real time.
-- **Custom Stroke & Fill Typography Engine**: Uses custom text composables (`OutlinedImpactText`, `OutlinedImpactTextField`, `rememberStrokeTextStyle`) to render authentic bold Impact typography with configurable border stroke weights and colors.
-- **Platform-Native Bitmap Abstractions**: Multiplatform expect/actual bitmap export architecture (`BitmapExt`) leveraging native graphics engines (Skia/Skiko, Android Bitmap, CoreGraphics/UIImage on iOS, Java AWT BufferedImage on JVM).
-- **Target Share Sheet Integration**: Native share sheet abstractions (`PlatformShareSheet`) interfacing with Android Intent system, iOS `UIActivityViewController`, and Web Navigator APIs.
-- **Platform Cache Strategy Layer**: Custom `CacheStorageStrategy` handling template asset caching and temporary file persistence across OS file systems.
+## Highlights
+
+- **Cross-Platform Experience**
+  - Single codebase targeting Android and iOS.
+  - Shared UI and business logic using Kotlin Multiplatform.
+
+- **Meme Creation**
+  - Import images from the device.
+  - Add customizable top and bottom captions.
+  - Real-time preview while editing.
+  - Edit, reposition, and style meme text.
+
+- **Image Export**
+  - Render the edited meme into a new image.
+  - Save the generated image to the device's shared storage or photo library.
+  - Ready for sharing through any supported application.
+
+- **Modern User Interface**
+  - Built entirely with Compose Multiplatform.
+  - Responsive layouts optimized for different device sizes.
+  - State-driven UI with smooth interactions.
 
 ---
 
-## 3. Technologies Used
-- **Languages**: Kotlin (Shared UI & Business Logic), Swift (iOS entrypoint wrapper)
-- **UI & Graphics**: Compose Multiplatform, Skia/Skiko Graphics Engine
-- **Dependency Injection**: Koin Multiplatform (`AppModule`)
-- **Navigation**: KMP Navigation / Nav3 (`MemeCutNavKey`, `Route`)
-- **Build System**: Gradle KTS with multi-target deployment plugins
+## Architecture
+
+The application follows a clean, modular architecture that separates presentation, business logic, and platform-specific implementations, making it maintainable and easy to extend.
+
+### Core Technologies
+
+- **Kotlin Multiplatform (KMP)**
+  - Shared business logic across Android and iOS.
+  - Platform-specific integrations only where required.
+
+- **Compose Multiplatform (CMP)**
+  - Declarative UI shared between platforms.
+  - Consistent look and feel with minimal duplicated code.
+
+- **Koin**
+  - Dependency Injection for shared and platform modules.
+  - Simplifies dependency management and improves testability.
+
+- **Jetpack Navigation 3**
+  - Type-safe navigation between screens.
+  - Predictable navigation state.
+  - Modular navigation architecture.
 
 ---
 
-## 4. Testing Technologies
-- **Unit & Logic Testing**: `kotlin.test` framework
-- **Target Test Suites**:
-  - `commonTest`: Template state machine, text box manipulation, and action reducer tests
-  - `jvmTest` & `iosTest`: Platform-specific bitmap processing validation
+## Technical Focus
+
+This project explores modern cross-platform mobile development while integrating native platform capabilities for media handling.
+
+Key areas include:
+
+- Shared UI and business logic with Kotlin Multiplatform.
+- Declarative user interfaces using Compose Multiplatform.
+- Image processing and rendering.
+- Native image picker integration.
+- Exporting generated images to the device's shared file system or photo library.
+- State management for an interactive editing experience.
+- Modular architecture with dependency injection.
+- Navigation using the latest Navigation 3 APIs.
 
 ---
 
-## 5. Cloud Technologies
-- N/A (Client-side graphics processing; compatible with Cloud Storage / S3 template CDNs).
+## Skills Demonstrated
 
----
-
-## 6. ROADMAP
-- [ ] Add support for importing custom user photos and camera image captures.
-- [ ] Support animated GIF & video meme generation with timeline keyframes.
-- [ ] Add stickers, shapes, and image mask overlay tools.
-- [ ] Implement cloud template library syncing and community template discovery.
+- Kotlin Multiplatform Development
+- Compose Multiplatform UI
+- Android Development
+- iOS Development
+- Image Processing & Rendering
+- Canvas-Based Graphics
+- File System Integration
+- Media Sharing
+- Dependency Injection with Koin
+- Navigation Architecture
+- State Management
+- Clean Architecture
+- Modular Project Structure

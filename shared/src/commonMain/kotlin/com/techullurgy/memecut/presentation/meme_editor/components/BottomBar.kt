@@ -37,7 +37,7 @@ internal fun BottomBar(
                 contentColor = Color.White
             )
         ) {
-            Text("Save meme")
+            Text("Share meme")
         }
     }
 }

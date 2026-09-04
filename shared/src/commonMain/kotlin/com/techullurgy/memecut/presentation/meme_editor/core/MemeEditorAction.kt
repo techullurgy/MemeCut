@@ -9,7 +9,7 @@ sealed interface MemeEditorAction {
     data object OnConfirmLeaveWithoutSaving: MemeEditorAction
     data object OnDismissLeaveWithoutSaving: MemeEditorAction
 
-    data class OnSaveMemeClick(val imageBitmap: ImageBitmap) : MemeEditorAction
+    data class OnShareMemeClick(val imageBitmap: ImageBitmap) : MemeEditorAction
     data object OnTapOutsideSelectedText: MemeEditorAction
 
     data object OnAddTextClick: MemeEditorAction
