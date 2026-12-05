@@ -31,7 +31,6 @@ kotlinx-datetime = "0.8.0"
 kotlinx-io = "0.9.1"
 turbine = "1.2.1"
 coil = "3.5.0"
-filekit = "0.17.1"
 ktor = "3.5.1"
 navigation3 = "1.2.0-alpha05"
 koin = "4.2.2"
@@ -135,7 +134,6 @@ jetbrains-androidx-navigation3-ui = { module = "org.jetbrains.androidx.navigatio
 jetbrains-material3-adaptiveNavigation3 = { module = "org.jetbrains.compose.material3.adaptive:adaptive-navigation3", version.ref = "jetbrainsNav3Adaptive" }
 jetbrains-lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "jetbrainsNav3Lifecycle" }
 
-filekit-dialogs-compose = { group = "io.github.vinceglb", name = "filekit-dialogs-compose", version.ref = "filekit" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 ktor-http = { group = "io.ktor", name = "ktor-http", version.ref = "ktor" }

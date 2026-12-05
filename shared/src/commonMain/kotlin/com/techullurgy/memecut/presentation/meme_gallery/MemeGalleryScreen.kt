@@ -8,11 +8,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.runtime.rememberCoroutineScope
-import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import io.github.vinceglb.filekit.readBytes
-import kotlinx.coroutines.launch
+import com.techullurgy.memecut.presentation.core.util.rememberImagePicker
 import memecut.shared.generated.resources.import_photo
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -41,14 +37,7 @@ internal fun MemeGalleryScreen(
     onMemeTemplateSelect: (MemeTemplate) -> Unit,
     onImageImported: (ByteArray) -> Unit = {}
 ) {
-    val scope = rememberCoroutineScope()
-    val picker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
-        if (file != null) {
-            scope.launch {
-                onImageImported(file.readBytes())
-            }
-        }
-    }
+    val picker = rememberImagePicker(onPicked = onImageImported)
 
     Scaffold(
         floatingActionButton = {
