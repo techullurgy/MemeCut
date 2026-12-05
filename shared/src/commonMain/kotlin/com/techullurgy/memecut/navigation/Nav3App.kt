@@ -1,7 +1,12 @@
 package com.techullurgy.memecut.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.techullurgy.memecut.domain.MemeDraft
+import kotlin.uuid.Uuid
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,20 +35,40 @@ internal fun <T: MemeCutNavKey> Nav3App(
     val backStack = rememberNavBackStack(savedStateConfig, initialRoute)
     val draftStore: MemeDraftStore = koinInject()
     val scope = rememberCoroutineScope()
+    var drafts by remember { mutableStateOf(emptyList<MemeDraft>()) }
 
     NavDisplay(
         backStack = backStack,
         entryProvider = entryProvider {
             entry<MemeGallery> {
+                // Reloaded each time the gallery (re)enters composition, e.g. when coming back from the editor.
+                LaunchedEffect(Unit) { drafts = draftStore.listDrafts() }
                 MemeGalleryScreen(
                     onMemeTemplateSelect = {
-                        backStack.add(MemeEditor(it.id))
+                        backStack.add(MemeEditor(it.id, Uuid.random().toString()))
+                    },
+                    drafts = drafts,
+                    onDraftSelect = { draft ->
+                        backStack.add(
+                            if (draft.templateId != null) MemeEditor(draft.templateId, draft.id)
+                            else ImportedMemeEditor(draft.imageKey!!, draft.id)
+                        )
+                    },
+                    onDraftDelete = { draft ->
+                        scope.launch {
+                            draftStore.deleteDraft(draft.id)
+                            drafts = draftStore.listDrafts()
+                        }
+                    },
+                    loadImportedImage = { key ->
+                        draftStore.loadImportedImage(key)
+                            ?.let { bytes -> runCatching { bytes.decodeToImageBitmap() }.getOrNull() }
                     },
                     onImageImported = { bytes ->
                         scope.launch {
                             // Keep a private copy so the edit survives the picker's temporary access.
                             val key = draftStore.saveImportedImage(bytes)
-                            backStack.add(ImportedMemeEditor(key))
+                            backStack.add(ImportedMemeEditor(key, Uuid.random().toString()))
                         }
                     }
                 )
@@ -55,6 +80,7 @@ internal fun <T: MemeCutNavKey> Nav3App(
                 }
                 MemeEditorScreen(
                     source = MemeSource.Template(template),
+                    draftId = it.draftId,
                     onGoBack = { backStack.removeLastOrNull() }
                 )
             }
@@ -67,6 +93,7 @@ internal fun <T: MemeCutNavKey> Nav3App(
                 bitmap?.let { image ->
                     MemeEditorScreen(
                         source = MemeSource.Imported(key, image),
+                        draftId = it.draftId,
                         onGoBack = { backStack.removeLastOrNull() }
                     )
                 }

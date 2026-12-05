@@ -25,6 +25,10 @@ actual class CacheStorageStrategy(
                 }
             }
 
+            override suspend fun delete() {
+                withContext(Dispatchers.IO) { file.delete() }
+            }
+
             override suspend fun read(): ByteArray? = withContext(Dispatchers.IO) {
                 if (file.exists()) file.readBytes() else null
             }

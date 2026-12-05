@@ -9,20 +9,23 @@ import org.jetbrains.compose.resources.painterResource
 
 /** The image being edited: a bundled template or a photo imported from the device. */
 internal sealed interface MemeSource {
-    /** Stable key used to store/restore drafts for this image. */
-    val key: String
+    val templateId: String?
+    val imageKey: String?
 
     @Composable
     fun painter(): Painter
 
     data class Template(val template: MemeTemplate) : MemeSource {
-        override val key get() = template.id
+        override val templateId get() = template.id
+        override val imageKey: String? get() = null
 
         @Composable
         override fun painter(): Painter = painterResource(template.drawable)
     }
 
-    class Imported(override val key: String, private val image: ImageBitmap) : MemeSource {
+    class Imported(override val imageKey: String, private val image: ImageBitmap) : MemeSource {
+        override val templateId: String? get() = null
+
         @Composable
         override fun painter(): Painter = androidx.compose.runtime.remember(image) { BitmapPainter(image) }
     }

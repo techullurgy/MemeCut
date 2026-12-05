@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Singleton
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataWithBytes
@@ -40,6 +41,12 @@ actual class CacheStorageStrategy : SaveToStorageStrategy {
                             bytes.size.toULong()
                         ).writeToFile(identifier, true)
                     }
+                }
+            }
+
+            override suspend fun delete() {
+                withContext(Dispatchers.IO) {
+                    NSFileManager.defaultManager.removeItemAtPath(identifier, null)
                 }
             }
 

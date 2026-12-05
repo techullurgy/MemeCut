@@ -1,19 +1,32 @@
 package com.techullurgy.memecut.domain
 
 /**
- * Keeps imported images and in-progress edits (drafts) in internal/cache storage,
- * so they survive until the meme is exported or shared.
+ * Keeps imported images and unexported drafts in internal/cache storage, so an edit
+ * can be resumed later from the gallery until it is exported/shared or deleted.
  */
 interface MemeDraftStore {
     /** Saves an imported image and returns its key (file name). */
     suspend fun saveImportedImage(bytes: ByteArray): String
     suspend fun loadImportedImage(key: String): ByteArray?
 
-    suspend fun saveDraft(sourceKey: String, draft: MemeDraft)
-    suspend fun loadDraft(sourceKey: String): MemeDraft?
+    suspend fun saveDraft(draft: MemeDraft)
+    suspend fun loadDraft(id: String): MemeDraft?
+
+    /** All saved drafts, most recently edited first. */
+    suspend fun listDrafts(): List<MemeDraft>
+
+    /** Removes the draft and, for imported photos, its cached image. */
+    suspend fun deleteDraft(id: String)
 }
 
-data class MemeDraft(val texts: List<MemeDraftText>)
+/** Exactly one of [templateId] / [imageKey] is set. */
+data class MemeDraft(
+    val id: String,
+    val templateId: String?,
+    val imageKey: String?,
+    val texts: List<MemeDraftText>,
+    val updatedAt: Long
+)
 
 data class MemeDraftText(
     val id: String,

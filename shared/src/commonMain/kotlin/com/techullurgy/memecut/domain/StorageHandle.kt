@@ -6,4 +6,6 @@ interface StorageHandle {
 
     /** Returns the stored bytes, or null if nothing has been written yet. */
     suspend fun read(): ByteArray?
+
+    suspend fun delete()
 }

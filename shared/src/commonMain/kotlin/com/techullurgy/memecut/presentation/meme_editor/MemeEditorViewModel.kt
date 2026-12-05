@@ -13,6 +13,7 @@ import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeText
 import com.techullurgy.memecut.presentation.meme_editor.core.TextBoxInteractionState
 import androidx.compose.ui.unit.sp
+import kotlin.time.Clock
 import com.techullurgy.memecut.domain.MemeDraft
 import com.techullurgy.memecut.domain.MemeDraftStore
 import com.techullurgy.memecut.domain.MemeDraftText
@@ -41,16 +42,21 @@ internal class MemeEditorViewModel(
     private val draftStore: MemeDraftStore
 ) : ViewModel() {
 
-    private var sourceKey: String? = null
+    private var draftId: String? = null
+    private var templateId: String? = null
+    private var imageKey: String? = null
     private var autosaveJob: Job? = null
+    private var isExported = false
 
-    /** Restores the cached draft for [key] and then keeps saving edits to cache storage. */
-    private fun openSource(key: String) {
-        if (sourceKey == key) return
-        sourceKey = key
+    /** Restores the cached draft (if any) and then keeps saving edits to cache storage. */
+    private fun openSource(id: String, template: String?, image: String?) {
+        if (draftId == id) return
+        draftId = id
+        templateId = template
+        imageKey = image
         autosaveJob?.cancel()
         viewModelScope.launch {
-            draftStore.loadDraft(key)?.let { draft ->
+            draftStore.loadDraft(id)?.let { draft ->
                 _state.update { it.copy(memeTexts = draft.texts.map { t ->
                     MemeText(t.id, t.text, t.fontSizeSp.sp, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
                 }) }
@@ -61,13 +67,28 @@ internal class MemeEditorViewModel(
                     .distinctUntilChanged()
                     .drop(1)
                     .debounce(500)
-                    .collect { texts ->
-                        draftStore.saveDraft(key, MemeDraft(texts.map { t ->
-                            MemeDraftText(t.id, t.text, t.fontSize.value, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
-                        }))
-                    }
+                    .collect { saveDraftNow() }
             }
         }
+    }
+
+    private suspend fun saveDraftNow() {
+        val id = draftId ?: return
+        if (isExported) return
+        val texts = _state.value.memeTexts
+        if (texts.isEmpty()) {
+            // Nothing worth resuming; keep the imported image though, the user may still add text.
+            return
+        }
+        draftStore.saveDraft(MemeDraft(
+            id = id,
+            templateId = templateId,
+            imageKey = imageKey,
+            texts = texts.map { t ->
+                MemeDraftText(t.id, t.text, t.fontSize.value, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
+            },
+            updatedAt = Clock.System.now().toEpochMilliseconds()
+        ))
     }
 
     private var hasLoadedInitialData = false
@@ -88,7 +109,7 @@ internal class MemeEditorViewModel(
 
     fun onAction(action: MemeEditorAction) {
         when (action) {
-            is MemeEditorAction.OnSourceOpened -> openSource(action.sourceKey)
+            is MemeEditorAction.OnSourceOpened -> openSource(action.draftId, action.templateId, action.imageKey)
             MemeEditorAction.OnAddTextClick -> addText()
             MemeEditorAction.OnConfirmLeaveWithoutSaving -> confirmLeave()
             is MemeEditorAction.OnContainerSizeChange -> updateContainerSize(action.size)
@@ -118,6 +139,10 @@ internal class MemeEditorViewModel(
                 .exportMeme(memeBytes = memeBytes.await())
                 .onSuccess {
                     shareSheet.shareFile(it)
+                    // Exported: the draft (and any imported copy) is no longer needed.
+                    isExported = true
+                    autosaveJob?.cancel()
+                    draftId?.let { id -> draftStore.deleteDraft(id) }
                 }
                 .onFailure {
                     it.printStackTrace()
@@ -138,14 +163,11 @@ internal class MemeEditorViewModel(
     }
 
     private fun attemptToGoBack() {
-        if(state.value.memeTexts.isEmpty()) {
-            _state.update { it.copy(
-                hasLeftEditor = true
-            ) }
-        } else {
-            _state.update { it.copy(
-                isLeavingWithoutSaving = true
-            ) }
+        // Edits are kept as a draft, so there is nothing to lose: save and leave.
+        viewModelScope.launch {
+            autosaveJob?.cancel()
+            saveDraftNow()
+            _state.update { it.copy(hasLeftEditor = true) }
         }
     }
 

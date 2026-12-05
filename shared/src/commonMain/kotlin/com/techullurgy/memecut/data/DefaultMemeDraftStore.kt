@@ -4,7 +4,10 @@ import com.techullurgy.memecut.domain.MemeDraft
 import com.techullurgy.memecut.domain.MemeDraftStore
 import com.techullurgy.memecut.domain.MemeDraftText
 import com.techullurgy.memecut.domain.SaveToStorageStrategy
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.koin.core.annotation.Singleton
 import kotlin.uuid.Uuid
@@ -15,6 +18,8 @@ class DefaultMemeDraftStore(
 ) : MemeDraftStore {
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val mutex = Mutex()
+    private val serializer = ListSerializer(DraftDto.serializer())
 
     override suspend fun saveImportedImage(bytes: ByteArray): String {
         val key = "imported_${Uuid.random()}.img"
@@ -25,28 +30,57 @@ class DefaultMemeDraftStore(
     override suspend fun loadImportedImage(key: String): ByteArray? =
         runCatching { storage.giveStorageHandle(key).read() }.getOrNull()
 
-    override suspend fun saveDraft(sourceKey: String, draft: MemeDraft) {
-        val dto = DraftDto(draft.texts.map {
-            TextDto(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale)
-        })
+    override suspend fun saveDraft(draft: MemeDraft) = mutex.withLock {
+        writeAll(readAll().filterNot { it.id == draft.id } + draft.toDto())
+    }
+
+    override suspend fun loadDraft(id: String): MemeDraft? = mutex.withLock {
+        readAll().firstOrNull { it.id == id }?.toDomain()
+    }
+
+    override suspend fun listDrafts(): List<MemeDraft> = mutex.withLock {
+        readAll().map { it.toDomain() }.sortedByDescending { it.updatedAt }
+    }
+
+    override suspend fun deleteDraft(id: String) = mutex.withLock {
+        val all = readAll()
+        all.firstOrNull { it.id == id }?.imageKey?.let { key ->
+            runCatching { storage.giveStorageHandle(key).delete() }
+        }
+        writeAll(all.filterNot { it.id == id })
+    }
+
+    private suspend fun readAll(): List<DraftDto> = runCatching {
+        val bytes = storage.giveStorageHandle(INDEX_FILE).read() ?: return emptyList()
+        json.decodeFromString(serializer, bytes.decodeToString())
+    }.getOrDefault(emptyList())
+
+    private suspend fun writeAll(drafts: List<DraftDto>) {
         runCatching {
-            storage.giveStorageHandle(draftFile(sourceKey))
-                .write(json.encodeToString(DraftDto.serializer(), dto).encodeToByteArray())
+            storage.giveStorageHandle(INDEX_FILE)
+                .write(json.encodeToString(serializer, drafts).encodeToByteArray())
         }
     }
 
-    override suspend fun loadDraft(sourceKey: String): MemeDraft? = runCatching {
-        val bytes = storage.giveStorageHandle(draftFile(sourceKey)).read() ?: return null
-        val dto = json.decodeFromString(DraftDto.serializer(), bytes.decodeToString())
-        MemeDraft(dto.texts.map {
-            MemeDraftText(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale)
-        })
-    }.getOrNull()
+    private fun MemeDraft.toDto() = DraftDto(
+        id, templateId, imageKey, updatedAt,
+        texts.map { TextDto(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale) }
+    )
 
-    private fun draftFile(sourceKey: String) = "draft_$sourceKey.json"
+    private fun DraftDto.toDomain() = MemeDraft(
+        id, templateId, imageKey,
+        texts.map { MemeDraftText(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale) },
+        updatedAt
+    )
 
     @Serializable
-    private class DraftDto(val texts: List<TextDto>)
+    private class DraftDto(
+        val id: String,
+        val templateId: String? = null,
+        val imageKey: String? = null,
+        val updatedAt: Long,
+        val texts: List<TextDto>
+    )
 
     @Serializable
     private class TextDto(
@@ -58,4 +92,8 @@ class DefaultMemeDraftStore(
         val rotation: Float,
         val scale: Float
     )
+
+    private companion object {
+        const val INDEX_FILE = "drafts_index.json"
+    }
 }

@@ -47,14 +47,15 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun MemeEditorScreen(
     source: MemeSource,
+    draftId: String,
     onGoBack: () -> Unit,
 ) {
     val viewModel: MemeEditorViewModel = koinViewModel()
 
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(source.key) {
-        viewModel.onAction(MemeEditorAction.OnSourceOpened(source.key))
+    LaunchedEffect(draftId) {
+        viewModel.onAction(MemeEditorAction.OnSourceOpened(draftId, source.templateId, source.imageKey))
     }
 
     LaunchedEffect(state.hasLeftEditor) {
