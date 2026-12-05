@@ -12,6 +12,17 @@ import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorAction
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeText
 import com.techullurgy.memecut.presentation.meme_editor.core.TextBoxInteractionState
+import androidx.compose.ui.unit.sp
+import kotlin.time.Clock
+import com.techullurgy.memecut.domain.MemeDraft
+import com.techullurgy.memecut.domain.MemeDraftStore
+import com.techullurgy.memecut.domain.MemeDraftText
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,11 +34,71 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import kotlin.uuid.Uuid
 
+@OptIn(FlowPreview::class)
 @KoinViewModel
 internal class MemeEditorViewModel(
     private val memeExporter: MemeExporter,
-    private val shareSheet: PlatformShareSheet
+    private val shareSheet: PlatformShareSheet,
+    private val draftStore: MemeDraftStore
 ) : ViewModel() {
+
+    private var draftId: String? = null
+    private var templateId: String? = null
+    private var imageKey: String? = null
+    private var autosaveJob: Job? = null
+    private var exported = false
+
+    /** Restores the cached draft (if any) and then keeps saving edits to cache storage. */
+    private fun openSource(id: String, template: String?, image: String?) {
+        if (draftId == id) return
+        draftId = id
+        templateId = template
+        imageKey = image
+        autosaveJob?.cancel()
+        viewModelScope.launch {
+            draftStore.loadDraft(id)?.let { draft ->
+                exported = draft.exported
+                _state.update { it.copy(memeTexts = draft.texts.map { t ->
+                    MemeText(t.id, t.text, t.fontSizeSp.sp, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
+                }) }
+            }
+            autosaveJob = launch {
+                _state
+                    .map { it.memeTexts }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .debounce(500)
+                    .collect {
+                        exported = false // edited after the last export
+                        saveDraftNow()
+                    }
+            }
+        }
+    }
+
+    /**
+     * @param leaving true when the user is leaving the editor: a meme without any text is then
+     * discarded (including an imported photo's private copy) instead of kept as a draft.
+     */
+    private suspend fun saveDraftNow(leaving: Boolean = false) {
+        val id = draftId ?: return
+        val texts = _state.value.memeTexts
+        val isImported = imageKey != null
+        if (texts.isEmpty() && (leaving || !isImported)) {
+            draftStore.deleteDraft(id)
+            return
+        }
+        draftStore.saveDraft(MemeDraft(
+            id = id,
+            templateId = templateId,
+            imageKey = imageKey,
+            texts = texts.map { t ->
+                MemeDraftText(t.id, t.text, t.fontSize.value, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
+            },
+            updatedAt = Clock.System.now().toEpochMilliseconds(),
+            exported = exported
+        ))
+    }
 
     private var hasLoadedInitialData = false
 
@@ -47,11 +118,10 @@ internal class MemeEditorViewModel(
 
     fun onAction(action: MemeEditorAction) {
         when (action) {
+            is MemeEditorAction.OnSourceOpened -> openSource(action.draftId, action.templateId, action.imageKey)
             MemeEditorAction.OnAddTextClick -> addText()
-            MemeEditorAction.OnConfirmLeaveWithoutSaving -> confirmLeave()
             is MemeEditorAction.OnContainerSizeChange -> updateContainerSize(action.size)
             is MemeEditorAction.OnDeleteMemeTextClick -> deleteMemeText(action.id)
-            MemeEditorAction.OnDismissLeaveWithoutSaving -> dismissConfirmLeaveDialog()
             is MemeEditorAction.OnEditMemeText -> editMemeText(action.id)
             MemeEditorAction.OnGoBackClick -> attemptToGoBack()
             is MemeEditorAction.OnMemeTextChange -> updateMemeText(action.id, action.text)
@@ -74,8 +144,15 @@ internal class MemeEditorViewModel(
 
             memeExporter
                 .exportMeme(memeBytes = memeBytes.await())
-                .onSuccess {
-                    shareSheet.shareFile(it)
+                .onSuccess { path ->
+                    // A cancelled share can't be detected, so the draft is kept (flagged as
+                    // exported) instead of deleted; the user removes it from the gallery.
+                    runCatching { shareSheet.shareFile(path) }
+                        .onSuccess {
+                            exported = true
+                            saveDraftNow()
+                        }
+                        .onFailure { it.printStackTrace() }
                 }
                 .onFailure {
                     it.printStackTrace()
@@ -83,27 +160,12 @@ internal class MemeEditorViewModel(
         }
     }
 
-    private fun dismissConfirmLeaveDialog() {
-        _state.update { it.copy(
-            isLeavingWithoutSaving = false
-        ) }
-    }
-
-    private fun confirmLeave() {
-        _state.update { it.copy(
-            hasLeftEditor = true
-        ) }
-    }
-
     private fun attemptToGoBack() {
-        if(state.value.memeTexts.isEmpty()) {
-            _state.update { it.copy(
-                hasLeftEditor = true
-            ) }
-        } else {
-            _state.update { it.copy(
-                isLeavingWithoutSaving = true
-            ) }
+        // Edits are kept as a draft, so there is nothing to lose: save and leave.
+        viewModelScope.launch {
+            autosaveJob?.cancel()
+            saveDraftNow(leaving = true)
+            _state.update { it.copy(hasLeftEditor = true) }
         }
     }
 
