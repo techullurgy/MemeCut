@@ -20,4 +20,13 @@
     <string name="delete_meme_title">Delete meme?</string>
     <string name="delete_meme_message">Are you sure you want to delete this precious meme?</string>
     <string name="delete_meme_success">Meme successfully deleted!</string>
+    <string name="app_name">MemeCut</string>
+    <string name="gallery_headline">Make something funny.</string>
+    <string name="gallery_subtitle">Pick a template, add your caption, share it with the world.</string>
+    <string name="templates_count">%1$d templates</string>
+    <string name="share_action">Share</string>
+    <string name="back">Back</string>
+    <string name="delete_text">Delete text</string>
+    <string name="editor_title">Editor</string>
+    <string name="editor_hint">Tap a caption to select it, double-tap to edit. Drag, pinch and rotate to style it.</string>
 </resources>

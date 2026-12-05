@@ -1,6 +1,8 @@
 package com.techullurgy.memecut.presentation.meme_editor.components
 
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,14 +27,17 @@ internal fun ConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         confirmButton = {
-            TextButton(
-                onClick = onConfirm
-            ) {
-                Text(
-                    text = config.confirmButtonText,
-                    color = config.confirmButtonColor ?: MaterialTheme.colorScheme.error
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = config.confirmButtonColor ?: MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 )
+            ) {
+                Text(text = config.confirmButtonText)
             }
         },
         dismissButton = {
@@ -41,7 +46,7 @@ internal fun ConfirmationDialog(
             ) {
                 Text(
                     text = config.cancelButtonText,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -49,7 +54,7 @@ internal fun ConfirmationDialog(
             Text(
                 text = config.message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         },
         title = {
