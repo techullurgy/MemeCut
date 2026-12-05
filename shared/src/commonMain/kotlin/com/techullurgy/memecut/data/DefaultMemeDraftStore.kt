@@ -23,12 +23,12 @@ class DefaultMemeDraftStore(
 
     override suspend fun saveImportedImage(bytes: ByteArray): String {
         val key = "imported_${Uuid.random()}.img"
-        storage.giveStorageHandle(key).write(bytes)
+        storage.giveStorageHandle(key, persistent = true).write(bytes)
         return key
     }
 
     override suspend fun loadImportedImage(key: String): ByteArray? =
-        runCatching { storage.giveStorageHandle(key).read() }.getOrNull()
+        runCatching { storage.giveStorageHandle(key, persistent = true).read() }.getOrNull()
 
     override suspend fun saveDraft(draft: MemeDraft) = mutex.withLock {
         writeAll(readAll().filterNot { it.id == draft.id } + draft.toDto())
@@ -45,32 +45,33 @@ class DefaultMemeDraftStore(
     override suspend fun deleteDraft(id: String) = mutex.withLock {
         val all = readAll()
         all.firstOrNull { it.id == id }?.imageKey?.let { key ->
-            runCatching { storage.giveStorageHandle(key).delete() }
+            runCatching { storage.giveStorageHandle(key, persistent = true).delete() }
         }
         writeAll(all.filterNot { it.id == id })
     }
 
     private suspend fun readAll(): List<DraftDto> = runCatching {
-        val bytes = storage.giveStorageHandle(INDEX_FILE).read() ?: return emptyList()
+        val bytes = storage.giveStorageHandle(INDEX_FILE, persistent = true).read() ?: return emptyList()
         json.decodeFromString(serializer, bytes.decodeToString())
     }.getOrDefault(emptyList())
 
     private suspend fun writeAll(drafts: List<DraftDto>) {
         runCatching {
-            storage.giveStorageHandle(INDEX_FILE)
+            storage.giveStorageHandle(INDEX_FILE, persistent = true)
                 .write(json.encodeToString(serializer, drafts).encodeToByteArray())
         }
     }
 
     private fun MemeDraft.toDto() = DraftDto(
-        id, templateId, imageKey, updatedAt,
+        id, templateId, imageKey, updatedAt, exported,
         texts.map { TextDto(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale) }
     )
 
     private fun DraftDto.toDomain() = MemeDraft(
         id, templateId, imageKey,
         texts.map { MemeDraftText(it.id, it.text, it.fontSizeSp, it.offsetRatioX, it.offsetRatioY, it.rotation, it.scale) },
-        updatedAt
+        updatedAt,
+        exported
     )
 
     @Serializable
@@ -79,6 +80,7 @@ class DefaultMemeDraftStore(
         val templateId: String? = null,
         val imageKey: String? = null,
         val updatedAt: Long,
+        val exported: Boolean = false,
         val texts: List<TextDto>
     )
 

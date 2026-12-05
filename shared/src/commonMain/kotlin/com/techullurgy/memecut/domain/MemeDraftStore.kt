@@ -25,7 +25,9 @@ data class MemeDraft(
     val templateId: String?,
     val imageKey: String?,
     val texts: List<MemeDraftText>,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** True once the meme was exported/shared; kept so a cancelled share never loses work. */
+    val exported: Boolean = false
 )
 
 data class MemeDraftText(

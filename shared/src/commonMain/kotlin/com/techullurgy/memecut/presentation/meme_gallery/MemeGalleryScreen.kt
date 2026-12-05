@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.ImageBitmap
 import com.techullurgy.memecut.domain.MemeDraft
 import memecut.shared.generated.resources.continue_editing
+import memecut.shared.generated.resources.exported
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -164,6 +165,14 @@ private fun DraftsRow(
                                 contentScale = ContentScale.FillWidth,
                                 modifier = Modifier.fillMaxWidth(),
                                 contentDescription = null
+                            )
+                        }
+                        if (draft.exported) {
+                            Text(
+                                text = stringResource(Res.string.exported),
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(8.dp)
                             )
                         }
                         Text(

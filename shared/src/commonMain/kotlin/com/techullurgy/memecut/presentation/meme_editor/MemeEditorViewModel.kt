@@ -46,7 +46,7 @@ internal class MemeEditorViewModel(
     private var templateId: String? = null
     private var imageKey: String? = null
     private var autosaveJob: Job? = null
-    private var isExported = false
+    private var exported = false
 
     /** Restores the cached draft (if any) and then keeps saving edits to cache storage. */
     private fun openSource(id: String, template: String?, image: String?) {
@@ -57,6 +57,7 @@ internal class MemeEditorViewModel(
         autosaveJob?.cancel()
         viewModelScope.launch {
             draftStore.loadDraft(id)?.let { draft ->
+                exported = draft.exported
                 _state.update { it.copy(memeTexts = draft.texts.map { t ->
                     MemeText(t.id, t.text, t.fontSizeSp.sp, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
                 }) }
@@ -67,17 +68,24 @@ internal class MemeEditorViewModel(
                     .distinctUntilChanged()
                     .drop(1)
                     .debounce(500)
-                    .collect { saveDraftNow() }
+                    .collect {
+                        exported = false // edited after the last export
+                        saveDraftNow()
+                    }
             }
         }
     }
 
-    private suspend fun saveDraftNow() {
+    /**
+     * @param leaving true when the user is leaving the editor: a meme without any text is then
+     * discarded (including an imported photo's private copy) instead of kept as a draft.
+     */
+    private suspend fun saveDraftNow(leaving: Boolean = false) {
         val id = draftId ?: return
-        if (isExported) return
         val texts = _state.value.memeTexts
-        if (texts.isEmpty()) {
-            // Nothing worth resuming; keep the imported image though, the user may still add text.
+        val isImported = imageKey != null
+        if (texts.isEmpty() && (leaving || !isImported)) {
+            draftStore.deleteDraft(id)
             return
         }
         draftStore.saveDraft(MemeDraft(
@@ -87,7 +95,8 @@ internal class MemeEditorViewModel(
             texts = texts.map { t ->
                 MemeDraftText(t.id, t.text, t.fontSize.value, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
             },
-            updatedAt = Clock.System.now().toEpochMilliseconds()
+            updatedAt = Clock.System.now().toEpochMilliseconds(),
+            exported = exported
         ))
     }
 
@@ -111,10 +120,8 @@ internal class MemeEditorViewModel(
         when (action) {
             is MemeEditorAction.OnSourceOpened -> openSource(action.draftId, action.templateId, action.imageKey)
             MemeEditorAction.OnAddTextClick -> addText()
-            MemeEditorAction.OnConfirmLeaveWithoutSaving -> confirmLeave()
             is MemeEditorAction.OnContainerSizeChange -> updateContainerSize(action.size)
             is MemeEditorAction.OnDeleteMemeTextClick -> deleteMemeText(action.id)
-            MemeEditorAction.OnDismissLeaveWithoutSaving -> dismissConfirmLeaveDialog()
             is MemeEditorAction.OnEditMemeText -> editMemeText(action.id)
             MemeEditorAction.OnGoBackClick -> attemptToGoBack()
             is MemeEditorAction.OnMemeTextChange -> updateMemeText(action.id, action.text)
@@ -137,12 +144,15 @@ internal class MemeEditorViewModel(
 
             memeExporter
                 .exportMeme(memeBytes = memeBytes.await())
-                .onSuccess {
-                    shareSheet.shareFile(it)
-                    // Exported: the draft (and any imported copy) is no longer needed.
-                    isExported = true
-                    autosaveJob?.cancel()
-                    draftId?.let { id -> draftStore.deleteDraft(id) }
+                .onSuccess { path ->
+                    // A cancelled share can't be detected, so the draft is kept (flagged as
+                    // exported) instead of deleted; the user removes it from the gallery.
+                    runCatching { shareSheet.shareFile(path) }
+                        .onSuccess {
+                            exported = true
+                            saveDraftNow()
+                        }
+                        .onFailure { it.printStackTrace() }
                 }
                 .onFailure {
                     it.printStackTrace()
@@ -150,23 +160,11 @@ internal class MemeEditorViewModel(
         }
     }
 
-    private fun dismissConfirmLeaveDialog() {
-        _state.update { it.copy(
-            isLeavingWithoutSaving = false
-        ) }
-    }
-
-    private fun confirmLeave() {
-        _state.update { it.copy(
-            hasLeftEditor = true
-        ) }
-    }
-
     private fun attemptToGoBack() {
         // Edits are kept as a draft, so there is nothing to lose: save and leave.
         viewModelScope.launch {
             autosaveJob?.cancel()
-            saveDraftNow()
+            saveDraftNow(leaving = true)
             _state.update { it.copy(hasLeftEditor = true) }
         }
     }

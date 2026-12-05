@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.techullurgy.memecut.domain.MemeDraft
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -68,7 +69,13 @@ internal fun <T: MemeCutNavKey> Nav3App(
                         scope.launch {
                             // Keep a private copy so the edit survives the picker's temporary access.
                             val key = draftStore.saveImportedImage(bytes)
-                            backStack.add(ImportedMemeEditor(key, Uuid.random().toString()))
+                            val draftId = Uuid.random().toString()
+                            // Register right away so the photo can't end up orphaned in storage.
+                            draftStore.saveDraft(MemeDraft(
+                                id = draftId, templateId = null, imageKey = key, texts = emptyList(),
+                                updatedAt = Clock.System.now().toEpochMilliseconds()
+                            ))
+                            backStack.add(ImportedMemeEditor(key, draftId))
                         }
                     }
                 )

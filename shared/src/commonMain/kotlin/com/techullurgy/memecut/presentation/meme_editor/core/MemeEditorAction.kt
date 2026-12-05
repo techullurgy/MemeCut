@@ -7,8 +7,6 @@ import androidx.compose.ui.unit.IntSize
 sealed interface MemeEditorAction {
     data class OnSourceOpened(val draftId: String, val templateId: String?, val imageKey: String?): MemeEditorAction
     data object OnGoBackClick: MemeEditorAction
-    data object OnConfirmLeaveWithoutSaving: MemeEditorAction
-    data object OnDismissLeaveWithoutSaving: MemeEditorAction
 
     data class OnShareMemeClick(val imageBitmap: ImageBitmap) : MemeEditorAction
     data object OnTapOutsideSelectedText: MemeEditorAction

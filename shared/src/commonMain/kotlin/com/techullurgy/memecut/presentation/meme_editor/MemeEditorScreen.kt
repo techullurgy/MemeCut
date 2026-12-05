@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,19 +28,11 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.techullurgy.memecut.presentation.meme_editor.components.BottomBar
-import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialog
-import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialogConfig
 import com.techullurgy.memecut.presentation.meme_editor.components.DraggableContainer
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorAction
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
 import com.techullurgy.memecut.ui.theme.icons.arrow_back
 import kotlinx.coroutines.launch
-import memecut.shared.generated.resources.Res
-import memecut.shared.generated.resources.cancel
-import memecut.shared.generated.resources.leave
-import memecut.shared.generated.resources.leave_editor_message
-import memecut.shared.generated.resources.leave_editor_title
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -84,7 +75,7 @@ private fun MemeEditorScreen(
 
     NavigationBackHandler(
         state = rememberNavigationEventState(object : NavigationEventInfo() {}),
-        isBackEnabled = !state.isLeavingWithoutSaving
+        isBackEnabled = true
     ) {
         onAction(MemeEditorAction.OnGoBackClick)
     }
@@ -185,23 +176,5 @@ private fun MemeEditorScreen(
                 )
             }
         }
-    }
-
-    if(state.isLeavingWithoutSaving) {
-        ConfirmationDialog(
-            config = ConfirmationDialogConfig(
-                title = stringResource(Res.string.leave_editor_title),
-                message = stringResource(Res.string.leave_editor_message),
-                confirmButtonText = stringResource(Res.string.leave),
-                cancelButtonText = stringResource(Res.string.cancel),
-                confirmButtonColor = MaterialTheme.colorScheme.secondary
-            ),
-            onConfirm = {
-                onAction(MemeEditorAction.OnConfirmLeaveWithoutSaving)
-            },
-            onDismiss = {
-                onAction(MemeEditorAction.OnDismissLeaveWithoutSaving)
-            }
-        )
     }
 }
