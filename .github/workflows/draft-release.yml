@@ -1,0 +1,76 @@
+name: Draft Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        type: string
+      name:
+        description: "Release title (defaults to the tag)"
+        required: false
+        type: string
+      prerelease:
+        description: "Mark as pre-release"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  draft-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+
+      # gradle-wrapper.properties is not committed; generate it from the template.
+      - name: Generate Gradle wrapper properties
+        run: sh gradle-wrapper-setup.sh
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug and release APKs
+        run: ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          cp androidApp/build/outputs/apk/debug/*.apk dist/MemeCut-${{ inputs.tag }}-debug.apk
+          cp androidApp/build/outputs/apk/release/*.apk dist/MemeCut-${{ inputs.tag }}-release.apk
+          ls -l dist
+
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.name || inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if is_draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Release $TAG is already published; refusing to overwrite its assets."
+              exit 1
+            fi
+            echo "Draft $TAG exists: updating it and replacing its APKs."
+            gh release edit "$TAG" \
+              --title "$TITLE" \
+              --target "$GITHUB_SHA" \
+              --prerelease="$PRERELEASE"
+            gh release upload "$TAG" dist/*.apk --clobber
+          else
+            flags=""
+            if [ "$PRERELEASE" = "true" ]; then flags="--prerelease"; fi
+            gh release create "$TAG" dist/*.apk \
+              --draft $flags \
+              --title "$TITLE" \
+              --target "$GITHUB_SHA" \
+              --generate-notes
+          fi

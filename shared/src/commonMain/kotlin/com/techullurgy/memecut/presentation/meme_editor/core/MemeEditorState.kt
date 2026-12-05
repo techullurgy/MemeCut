@@ -6,7 +6,6 @@ import androidx.compose.ui.unit.IntSize
 @Stable
 internal data class MemeEditorState(
     val templateSize: IntSize = IntSize.Zero,
-    val isLeavingWithoutSaving: Boolean = false,
     val textBoxInteractionState: TextBoxInteractionState = TextBoxInteractionState.None,
     val memeTexts: List<MemeText> = listOf(),
     val hasLeftEditor: Boolean = false

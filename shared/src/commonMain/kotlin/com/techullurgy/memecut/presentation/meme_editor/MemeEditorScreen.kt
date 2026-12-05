@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,32 +27,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.techullurgy.memecut.presentation.core.MemeTemplate
 import com.techullurgy.memecut.presentation.meme_editor.components.BottomBar
-import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialog
-import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialogConfig
 import com.techullurgy.memecut.presentation.meme_editor.components.DraggableContainer
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorAction
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
 import com.techullurgy.memecut.ui.theme.icons.arrow_back
 import kotlinx.coroutines.launch
-import memecut.shared.generated.resources.Res
-import memecut.shared.generated.resources.cancel
-import memecut.shared.generated.resources.leave
-import memecut.shared.generated.resources.leave_editor_message
-import memecut.shared.generated.resources.leave_editor_title
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun MemeEditorScreen(
-    template: MemeTemplate,
+    source: MemeSource,
+    draftId: String,
     onGoBack: () -> Unit,
 ) {
     val viewModel: MemeEditorViewModel = koinViewModel()
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(draftId) {
+        viewModel.onAction(MemeEditorAction.OnSourceOpened(draftId, source.templateId, source.imageKey))
+    }
 
     LaunchedEffect(state.hasLeftEditor) {
         if(state.hasLeftEditor) {
@@ -62,7 +56,7 @@ internal fun MemeEditorScreen(
     }
 
     MemeEditorScreen(
-        template = template,
+        source = source,
         state = state,
         onAction = viewModel::onAction
     )
@@ -70,7 +64,7 @@ internal fun MemeEditorScreen(
 
 @Composable
 private fun MemeEditorScreen(
-    template: MemeTemplate,
+    source: MemeSource,
     state: MemeEditorState,
     onAction: (MemeEditorAction) -> Unit,
 ) {
@@ -126,7 +120,7 @@ private fun MemeEditorScreen(
                     }
             ) {
                 Image(
-                    painter = painterResource(template.drawable),
+                    painter = source.painter(),
                     contentDescription = null,
                     modifier = Modifier
                         .then(
@@ -182,23 +176,5 @@ private fun MemeEditorScreen(
                 )
             }
         }
-    }
-
-    if(state.isLeavingWithoutSaving) {
-        ConfirmationDialog(
-            config = ConfirmationDialogConfig(
-                title = stringResource(Res.string.leave_editor_title),
-                message = stringResource(Res.string.leave_editor_message),
-                confirmButtonText = stringResource(Res.string.leave),
-                cancelButtonText = stringResource(Res.string.cancel),
-                confirmButtonColor = MaterialTheme.colorScheme.secondary
-            ),
-            onConfirm = {
-                onAction(MemeEditorAction.OnConfirmLeaveWithoutSaving)
-            },
-            onDismiss = {
-                onAction(MemeEditorAction.OnDismissLeaveWithoutSaving)
-            }
-        )
     }
 }

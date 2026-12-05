@@ -1,5 +1,8 @@
 <resources>
     <string name="title_new_meme">New meme</string>
+    <string name="import_photo">Import photo</string>
+    <string name="exported">Exported</string>
+    <string name="continue_editing">Continue editing</string>
     <string name="meme_templates">Meme Templates</string>
     <string name="meme_empty_list">Tap + button to create your first meme</string>
     <string name="add_text">Add text</string>
@@ -13,8 +16,6 @@
     <string name="create_first_meme">Choose template for your next meme masterpiece</string>
     <string name="delete_meme">Delete meme</string>
     <string name="delete_meme_desc">Permanently delete this meme from your device</string>
-    <string name="leave_editor_title">Leave editor?</string>
-    <string name="leave_editor_message">You will lose your precious meme. If you're fine with that, press &apos;Leave&apos;.</string>
     <string name="cancel">Cancel</string>
     <string name="leave">Leave</string>
     <string name="delete_meme_title">Delete meme?</string>
