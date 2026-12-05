@@ -47,6 +47,7 @@ internal class MemeEditorViewModel(
     private var imageKey: String? = null
     private var autosaveJob: Job? = null
     private var exported = false
+    private var draftLoaded = false
 
     /** Restores the cached draft (if any) and then keeps saving edits to cache storage. */
     private fun openSource(id: String, template: String?, image: String?) {
@@ -55,6 +56,7 @@ internal class MemeEditorViewModel(
         templateId = template
         imageKey = image
         autosaveJob?.cancel()
+        draftLoaded = false
         viewModelScope.launch {
             draftStore.loadDraft(id)?.let { draft ->
                 exported = draft.exported
@@ -62,6 +64,7 @@ internal class MemeEditorViewModel(
                     MemeText(t.id, t.text, t.fontSizeSp.sp, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
                 }) }
             }
+            draftLoaded = true
             autosaveJob = launch {
                 _state
                     .map { it.memeTexts }
@@ -82,6 +85,8 @@ internal class MemeEditorViewModel(
      */
     private suspend fun saveDraftNow(leaving: Boolean = false) {
         val id = draftId ?: return
+        // Never overwrite/delete a stored draft before its texts have been restored.
+        if (!draftLoaded) return
         val texts = _state.value.memeTexts
         val isImported = imageKey != null
         if (texts.isEmpty() && (leaving || !isImported)) {
