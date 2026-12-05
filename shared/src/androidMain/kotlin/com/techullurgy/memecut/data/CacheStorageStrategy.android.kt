@@ -24,6 +24,10 @@ actual class CacheStorageStrategy(
                     file.writeBytes(bytes)
                 }
             }
+
+            override suspend fun read(): ByteArray? = withContext(Dispatchers.IO) {
+                if (file.exists()) file.readBytes() else null
+            }
         }
     }
 }

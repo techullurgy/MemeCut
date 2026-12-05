@@ -71,6 +71,7 @@ kotlin {
             implementation(libs.compose.material3.adaptive)
 
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.filekit.dialogs.compose)
 
             implementation(libs.androidx.navigation3.runtime)
             implementation(libs.jetbrains.androidx.navigation3.ui)

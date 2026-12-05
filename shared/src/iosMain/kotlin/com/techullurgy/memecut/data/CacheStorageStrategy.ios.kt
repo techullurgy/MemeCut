@@ -14,6 +14,8 @@ import platform.Foundation.NSData
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataWithBytes
+import platform.Foundation.dataWithContentsOfFile
+import platform.posix.memcpy
 import platform.Foundation.writeToFile
 
 @OptIn(ExperimentalForeignApi::class)
@@ -40,6 +42,15 @@ actual class CacheStorageStrategy : SaveToStorageStrategy {
                     }
                 }
             }
+
+            override suspend fun read(): ByteArray? = withContext(Dispatchers.IO) {
+                NSData.dataWithContentsOfFile(identifier)?.toByteArray()
+            }
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { out ->
+    if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
 }

@@ -12,6 +12,16 @@ import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorAction
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeEditorState
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeText
 import com.techullurgy.memecut.presentation.meme_editor.core.TextBoxInteractionState
+import androidx.compose.ui.unit.sp
+import com.techullurgy.memecut.domain.MemeDraft
+import com.techullurgy.memecut.domain.MemeDraftStore
+import com.techullurgy.memecut.domain.MemeDraftText
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,11 +33,42 @@ import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import kotlin.uuid.Uuid
 
+@OptIn(FlowPreview::class)
 @KoinViewModel
 internal class MemeEditorViewModel(
     private val memeExporter: MemeExporter,
-    private val shareSheet: PlatformShareSheet
+    private val shareSheet: PlatformShareSheet,
+    private val draftStore: MemeDraftStore
 ) : ViewModel() {
+
+    private var sourceKey: String? = null
+    private var autosaveJob: Job? = null
+
+    /** Restores the cached draft for [key] and then keeps saving edits to cache storage. */
+    private fun openSource(key: String) {
+        if (sourceKey == key) return
+        sourceKey = key
+        autosaveJob?.cancel()
+        viewModelScope.launch {
+            draftStore.loadDraft(key)?.let { draft ->
+                _state.update { it.copy(memeTexts = draft.texts.map { t ->
+                    MemeText(t.id, t.text, t.fontSizeSp.sp, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
+                }) }
+            }
+            autosaveJob = launch {
+                _state
+                    .map { it.memeTexts }
+                    .distinctUntilChanged()
+                    .drop(1)
+                    .debounce(500)
+                    .collect { texts ->
+                        draftStore.saveDraft(key, MemeDraft(texts.map { t ->
+                            MemeDraftText(t.id, t.text, t.fontSize.value, t.offsetRatioX, t.offsetRatioY, t.rotation, t.scale)
+                        }))
+                    }
+            }
+        }
+    }
 
     private var hasLoadedInitialData = false
 
@@ -47,6 +88,7 @@ internal class MemeEditorViewModel(
 
     fun onAction(action: MemeEditorAction) {
         when (action) {
+            is MemeEditorAction.OnSourceOpened -> openSource(action.sourceKey)
             MemeEditorAction.OnAddTextClick -> addText()
             MemeEditorAction.OnConfirmLeaveWithoutSaving -> confirmLeave()
             is MemeEditorAction.OnContainerSizeChange -> updateContainerSize(action.size)

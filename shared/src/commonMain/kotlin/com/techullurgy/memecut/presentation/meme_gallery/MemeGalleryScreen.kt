@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.launch
+import memecut.shared.generated.resources.import_photo
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
@@ -31,9 +38,24 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MemeGalleryScreen(
-    onMemeTemplateSelect: (MemeTemplate) -> Unit
+    onMemeTemplateSelect: (MemeTemplate) -> Unit,
+    onImageImported: (ByteArray) -> Unit = {}
 ) {
+    val scope = rememberCoroutineScope()
+    val picker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+        if (file != null) {
+            scope.launch {
+                onImageImported(file.readBytes())
+            }
+        }
+    }
+
     Scaffold(
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = { picker.launch() }) {
+                Text(stringResource(Res.string.import_photo))
+            }
+        },
         containerColor = AppThemeProvider.colors.backgroundColor,
         topBar = {
             TopAppBar(

@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.techullurgy.memecut.presentation.core.MemeTemplate
 import com.techullurgy.memecut.presentation.meme_editor.components.BottomBar
 import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialog
 import com.techullurgy.memecut.presentation.meme_editor.components.ConfirmationDialogConfig
@@ -42,18 +41,21 @@ import memecut.shared.generated.resources.cancel
 import memecut.shared.generated.resources.leave
 import memecut.shared.generated.resources.leave_editor_message
 import memecut.shared.generated.resources.leave_editor_title
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun MemeEditorScreen(
-    template: MemeTemplate,
+    source: MemeSource,
     onGoBack: () -> Unit,
 ) {
     val viewModel: MemeEditorViewModel = koinViewModel()
 
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(source.key) {
+        viewModel.onAction(MemeEditorAction.OnSourceOpened(source.key))
+    }
 
     LaunchedEffect(state.hasLeftEditor) {
         if(state.hasLeftEditor) {
@@ -62,7 +64,7 @@ internal fun MemeEditorScreen(
     }
 
     MemeEditorScreen(
-        template = template,
+        source = source,
         state = state,
         onAction = viewModel::onAction
     )
@@ -70,7 +72,7 @@ internal fun MemeEditorScreen(
 
 @Composable
 private fun MemeEditorScreen(
-    template: MemeTemplate,
+    source: MemeSource,
     state: MemeEditorState,
     onAction: (MemeEditorAction) -> Unit,
 ) {
@@ -126,7 +128,7 @@ private fun MemeEditorScreen(
                     }
             ) {
                 Image(
-                    painter = painterResource(template.drawable),
+                    painter = source.painter(),
                     contentDescription = null,
                     modifier = Modifier
                         .then(
