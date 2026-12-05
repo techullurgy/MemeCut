@@ -96,7 +96,7 @@ internal class MemeEditorViewModel(
     }
 
     private fun attemptToGoBack() {
-        if(state.value.memeTexts.isEmpty()) {
+        if(_state.value.memeTexts.isEmpty()) {
             _state.update { it.copy(
                 hasLeftEditor = true
             ) }

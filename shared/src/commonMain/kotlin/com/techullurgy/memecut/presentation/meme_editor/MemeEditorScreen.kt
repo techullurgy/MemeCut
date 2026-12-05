@@ -81,7 +81,7 @@ private fun MemeEditorScreen(
 
     NavigationBackHandler(
         state = rememberNavigationEventState(object : NavigationEventInfo() {}),
-        isBackEnabled = !state.isLeavingWithoutSaving
+        isBackEnabled = true
     ) {
         onAction(MemeEditorAction.OnGoBackClick)
     }

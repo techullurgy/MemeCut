@@ -74,6 +74,7 @@ kotlin {
 
             implementation(libs.androidx.navigation3.runtime)
             implementation(libs.jetbrains.androidx.navigation3.ui)
+            implementation(libs.jetbrains.lifecycle.viewmodel.navigation3)
 
             implementation(dependencies.platform(libs.koin.bom))
             implementation(libs.koin.annotations)
