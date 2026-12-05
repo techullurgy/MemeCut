@@ -6,7 +6,7 @@ import org.koin.core.annotation.Singleton
 
 @Singleton
 actual class CacheStorageStrategy : SaveToStorageStrategy {
-    actual override fun giveStorageHandle(fileName: String): StorageHandle {
+    actual override fun giveStorageHandle(fileName: String, persistent: Boolean): StorageHandle {
         TODO("Not yet implemented")
     }
 }

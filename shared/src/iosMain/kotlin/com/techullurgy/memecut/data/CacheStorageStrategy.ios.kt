@@ -11,17 +11,22 @@ import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Singleton
 import platform.Foundation.NSCachesDirectory
 import platform.Foundation.NSData
+import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.dataWithBytes
+import platform.Foundation.dataWithContentsOfFile
+import platform.posix.memcpy
 import platform.Foundation.writeToFile
 
 @OptIn(ExperimentalForeignApi::class)
 @Singleton
 actual class CacheStorageStrategy : SaveToStorageStrategy {
-    actual override fun giveStorageHandle(fileName: String): StorageHandle {
+    actual override fun giveStorageHandle(fileName: String, persistent: Boolean): StorageHandle {
+        // The Documents directory is not purged by iOS, unlike Caches.
         val cacheDirectory = NSSearchPathForDirectoriesInDomains(
-            NSCachesDirectory,
+            if (persistent) NSDocumentDirectory else NSCachesDirectory,
             NSUserDomainMask,
             true
         ).firstOrNull() as? String ?: throw IllegalStateException("Could not find cache directory")
@@ -40,6 +45,21 @@ actual class CacheStorageStrategy : SaveToStorageStrategy {
                     }
                 }
             }
+
+            override suspend fun delete() {
+                withContext(Dispatchers.IO) {
+                    NSFileManager.defaultManager.removeItemAtPath(identifier, null)
+                }
+            }
+
+            override suspend fun read(): ByteArray? = withContext(Dispatchers.IO) {
+                NSData.dataWithContentsOfFile(identifier)?.toByteArray()
+            }
         }
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun NSData.toByteArray(): ByteArray = ByteArray(length.toInt()).also { out ->
+    if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
 }

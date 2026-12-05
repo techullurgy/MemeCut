@@ -37,6 +37,8 @@ android {
     }
     buildTypes {
         release {
+            // Release builds are intentionally signed with the debug keystore.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

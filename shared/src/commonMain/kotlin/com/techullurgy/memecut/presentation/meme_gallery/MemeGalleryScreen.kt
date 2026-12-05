@@ -9,6 +9,22 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items as rowItems
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import com.techullurgy.memecut.domain.MemeDraft
+import com.techullurgy.memecut.presentation.core.util.rememberImagePicker
+import com.techullurgy.memecut.ui.theme.icons.icon_add_photo
+import com.techullurgy.memecut.ui.theme.icons.icon_close
+import memecut.shared.generated.resources.continue_editing
+import memecut.shared.generated.resources.delete_text
+import memecut.shared.generated.resources.exported
+import memecut.shared.generated.resources.import_photo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,8 +76,15 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MemeGalleryScreen(
-    onMemeTemplateSelect: (MemeTemplate) -> Unit
+    onMemeTemplateSelect: (MemeTemplate) -> Unit,
+    onImageImported: (ByteArray) -> Unit = {},
+    drafts: List<MemeDraft> = emptyList(),
+    onDraftSelect: (MemeDraft) -> Unit = {},
+    onDraftDelete: (MemeDraft) -> Unit = {},
+    loadImportedImage: suspend (String) -> ImageBitmap? = { null }
 ) {
+    val picker = rememberImagePicker(onPicked = onImageImported)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -97,6 +120,16 @@ internal fun MemeGalleryScreen(
             item(span = StaggeredGridItemSpan.FullLine, key = "header") {
                 GalleryHeader(count = memeTemplates.size)
             }
+            if (drafts.isNotEmpty()) {
+                item(span = StaggeredGridItemSpan.FullLine, key = "drafts") {
+                    DraftsRow(
+                        drafts = drafts,
+                        onDraftSelect = onDraftSelect,
+                        onDraftDelete = onDraftDelete,
+                        loadImportedImage = loadImportedImage
+                    )
+                }
+            }
             items(
                 items = memeTemplates,
                 key = { it.id }
@@ -107,9 +140,27 @@ internal fun MemeGalleryScreen(
                 )
             }
             item(span = StaggeredGridItemSpan.FullLine, key = "footer") {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(96.dp)) // room for the floating action button
             }
         }
+
+        ExtendedFloatingActionButton(
+            onClick = { picker.launch() },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shape = CircleShape,
+            icon = { Icon(icon_add_photo, contentDescription = null) },
+            text = {
+                Text(
+                    stringResource(Res.string.import_photo),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(16.dp)
+        )
     }
 }
 
@@ -182,6 +233,89 @@ private fun GalleryHeader(count: Int) {
 }
 
 @Composable
+private fun DraftsRow(
+    drafts: List<MemeDraft>,
+    onDraftSelect: (MemeDraft) -> Unit,
+    onDraftDelete: (MemeDraft) -> Unit,
+    loadImportedImage: suspend (String) -> ImageBitmap?
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(bottom = 20.dp)
+    ) {
+        Text(
+            text = stringResource(Res.string.continue_editing),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            rowItems(items = drafts, key = { it.id }) { draft ->
+                Surface(
+                    onClick = { onDraftSelect(draft) },
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.width(132.dp)
+                ) {
+                    Box {
+                        val template = remember(draft.templateId) {
+                            memeTemplates.firstOrNull { it.id == draft.templateId }
+                        }
+                        val imported by produceState<ImageBitmap?>(null, draft.imageKey) {
+                            value = draft.imageKey?.let { loadImportedImage(it) }
+                        }
+                        when {
+                            template != null -> Image(
+                                painter = painterResource(template.drawable),
+                                contentScale = ContentScale.FillWidth,
+                                modifier = Modifier.fillMaxWidth(),
+                                contentDescription = null
+                            )
+                            imported != null -> Image(
+                                bitmap = imported!!,
+                                contentScale = ContentScale.FillWidth,
+                                modifier = Modifier.fillMaxWidth(),
+                                contentDescription = null
+                            )
+                        }
+                        if (draft.exported) {
+                            Text(
+                                text = stringResource(Res.string.exported),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(8.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.55f))
+                                .clickable { onDraftDelete(draft) }
+                        ) {
+                            Icon(
+                                imageVector = icon_close,
+                                contentDescription = stringResource(Res.string.delete_text),
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun TemplateCard(
     template: MemeTemplate,
     onClick: () -> Unit,
@@ -229,6 +363,6 @@ private fun TemplateCard(
 @Composable
 private fun MemeGalleryScreenPreview() {
     MemeCutTheme {
-        MemeGalleryScreen { }
+        MemeGalleryScreen(onMemeTemplateSelect = {})
     }
 }
