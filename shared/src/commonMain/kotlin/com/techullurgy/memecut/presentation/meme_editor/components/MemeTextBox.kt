@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -28,7 +30,11 @@ import com.techullurgy.memecut.presentation.core.util.rememberFillTextStyle
 import com.techullurgy.memecut.presentation.core.util.rememberStrokeTextStyle
 import com.techullurgy.memecut.presentation.meme_editor.core.MemeText
 import com.techullurgy.memecut.presentation.meme_editor.core.TextBoxInteractionState
+import com.techullurgy.memecut.ui.theme.icons.icon_close
 import kotlinx.coroutines.delay
+import memecut.shared.generated.resources.Res
+import memecut.shared.generated.resources.delete_text
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -72,7 +78,7 @@ internal fun MemeTextBox(
                 .border(
                     width = 2.dp,
                     color = if(isMemeTextSelected) {
-                        Color.White
+                        MaterialTheme.colorScheme.primary
                     } else Color.Transparent,
                     shape = RoundedCornerShape(4.dp)
                 )
@@ -124,19 +130,18 @@ internal fun MemeTextBox(
                         y = -(12).dp
                     )
                     .clip(CircleShape)
-                    .background(Color(0xFFB3261E))
+                    .background(MaterialTheme.colorScheme.error)
                     .clickable {
                         onDeleteClick()
                     },
                 contentAlignment = Alignment.Center
             ) {
-                // TODO: Close Icon
-//                Icon(
-//                    imageVector = Icons.Default.Close,
-//                    contentDescription = null,
-//                    tint = Color.White,
-//                    modifier = Modifier.size(16.dp)
-//                )
+                Icon(
+                    imageVector = icon_close,
+                    contentDescription = stringResource(Res.string.delete_text),
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp)
+                )
             }
         }
     }
