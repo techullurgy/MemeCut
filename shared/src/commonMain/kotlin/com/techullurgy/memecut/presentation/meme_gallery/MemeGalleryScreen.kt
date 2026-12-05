@@ -193,6 +193,6 @@ private fun DraftsRow(
 @Composable
 private fun MemeGalleryScreenPreview() {
     MemeCutTheme {
-        MemeGalleryScreen {  }
+        MemeGalleryScreen(onMemeTemplateSelect = {})
     }
 }
