@@ -94,7 +94,7 @@ jobs:
           payload=$(jq -n \
             --arg tag "$RELEASE_TAG" --arg name "$RELEASE_NAME" \
             --arg sha "$GITHUB_SHA" --rawfile body previews-body.md \
-            '{tag_name:$tag, name:$name, target_commitish:$sha, body:$body, draft:true, prerelease:true}')
+            '{tag_name:$tag, name:$name, target_commitish:$sha, body:$body, draft:true, prerelease:false}')
 
           if [ -n "$id" ]; then
             echo "Updating draft release $id (${RELEASE_NAME})"
