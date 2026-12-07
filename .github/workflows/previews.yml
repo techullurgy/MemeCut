@@ -1,0 +1,120 @@
+name: Previews
+
+# Renders every Compose @Preview of every android-application module and publishes the images
+# as a zip attached to a draft release named "Previews-<branch>".
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "**/src*/**/*.kt"
+  workflow_dispatch:
+
+concurrency:
+  group: previews-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  previews:
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BRANCH_NAME: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute names
+        run: |
+          # Branch names may contain "/" which is not valid in file names or tags.
+          safe="${BRANCH_NAME//\//-}"
+          {
+            echo "RELEASE_NAME=Previews-${BRANCH_NAME}"
+            echo "RELEASE_TAG=previews-${safe}"
+            echo "ZIP_NAME=Previews-${safe}.zip"
+          } >> "$GITHUB_ENV"
+
+      # ---- Java + Gradle ------------------------------------------------------------------
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+
+      # gradle-wrapper.properties is not committed; generate it from the template.
+      - name: Generate Gradle wrapper properties
+        run: sh gradle-wrapper-setup.sh
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # ---- Android CLI + SDK --------------------------------------------------------------
+      - name: Install Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK packages with the Android CLI
+        run: |
+          compile_sdk=$(sed -nE 's/^android-compileSdk[[:space:]]*=[[:space:]]*"([0-9]+)".*/\1/p' gradle/libs.versions.toml)
+          : "${compile_sdk:?could not read android-compileSdk from gradle/libs.versions.toml}"
+          android --version
+          android --sdk="$ANDROID_HOME" sdk install \
+            "platforms/android-${compile_sdk}" \
+            "build-tools/${compile_sdk}.0.0"
+          android --sdk="$ANDROID_HOME" sdk list
+
+      # ---- Previews -----------------------------------------------------------------------
+      - name: Render previews of all android-application modules
+        run: .github/scripts/render-previews.sh
+
+      - name: Package previews
+        run: |
+          (cd previews && zip -r -q "../${ZIP_NAME}" .)
+          ls -l "${ZIP_NAME}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RELEASE_TAG }}
+          path: ${{ env.ZIP_NAME }}
+          retention-days: 7
+
+      # ---- Draft release ------------------------------------------------------------------
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Drafts are not addressable by tag, so find ours by name.
+          id=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+                 --jq ".[] | select(.draft and .name == \"${RELEASE_NAME}\") | .id" | head -n1)
+
+          payload=$(jq -n \
+            --arg tag "$RELEASE_TAG" --arg name "$RELEASE_NAME" \
+            --arg sha "$GITHUB_SHA" --rawfile body previews-body.md \
+            '{tag_name:$tag, name:$name, target_commitish:$sha, body:$body, draft:true, prerelease:true}')
+
+          if [ -n "$id" ]; then
+            echo "Updating draft release $id (${RELEASE_NAME})"
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${id}" --input - <<<"$payload" > /dev/null
+          else
+            echo "Creating draft release ${RELEASE_NAME}"
+            id=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" --input - <<<"$payload" --jq .id)
+          fi
+
+          # Replace the asset of the same name, if any.
+          old=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${id}/assets" \
+                  --jq ".[] | select(.name == \"${ZIP_NAME}\") | .id")
+          for a in $old; do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${a}"
+          done
+
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@${ZIP_NAME}" \
+            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${id}/assets?name=${ZIP_NAME}" > /dev/null
+          echo "Uploaded ${ZIP_NAME} to draft release ${RELEASE_NAME}"
