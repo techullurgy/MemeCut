@@ -7,8 +7,10 @@ import androidx.compose.ui.graphics.Color
 /** MemeCut brand yellow. */
 val BrandYellow = Color(0xFFFEE440)
 
-/** Ink colour used on top of the brand yellow (contrast ratio > 13:1). */
-private val OnBrand = Color(0xFF1C1700)
+/** Brand ink (the dark of the app icon); used on top of the brand yellow (contrast ratio > 15:1). */
+val BrandInk = Color(0xFF111111)
+
+private val OnBrand = BrandInk
 
 internal val DarkColorScheme = darkColorScheme(
     primary = BrandYellow,

@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.techullurgy.memecut.presentation.core.MemeTemplate
 import com.techullurgy.memecut.presentation.core.memeTemplates
 import com.techullurgy.memecut.ui.theme.MemeCutTheme
-import com.techullurgy.memecut.ui.theme.icons.icon_sparkle
+import com.techullurgy.memecut.ui.theme.icons.app_logo
 import memecut.shared.generated.resources.Res
 import memecut.shared.generated.resources.app_name
 import memecut.shared.generated.resources.gallery_headline
@@ -176,16 +176,15 @@ private fun GalleryHeader(count: Int) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon_sparkle,
+                Image(
+                    imageVector = app_logo,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             Text(

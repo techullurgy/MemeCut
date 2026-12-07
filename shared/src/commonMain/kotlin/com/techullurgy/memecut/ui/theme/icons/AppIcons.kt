@@ -2,6 +2,10 @@ package com.techullurgy.memecut.ui.theme.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import com.techullurgy.memecut.ui.theme.BrandInk
+import com.techullurgy.memecut.ui.theme.BrandYellow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
@@ -33,8 +37,46 @@ internal val icon_share: ImageVector by lazy {
     )
 }
 
-internal val icon_sparkle: ImageVector by lazy {
-    icon("sparkle", "M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z")
+/**
+ * The app logo (same artwork as the launcher icon foreground). It is multi-coloured, so draw it
+ * with `Image`/`Icon(tint = Color.Unspecified)`, not with a tint.
+ */
+internal val app_logo: ImageVector by lazy {
+    fun fill(path: String, color: Color) = Triple(path, color, false)
+    val ink = BrandInk
+    val shapes = listOf(
+        fill("M312,152H712A160,160 0 0 1 872,312V712A160,160 0 0 1 712,872H312A160,160 0 0 1 152,712V312A160,160 0 0 1 312,152Z", ink),
+        fill("M320,250H704A70,70 0 0 1 774,320V490A70,70 0 0 1 704,560H320A70,70 0 0 1 250,490V320A70,70 0 0 1 320,250Z", BrandYellow),
+        fill("M330,555L292,680L462,555Z", BrandYellow),
+        fill("M343,350H597A23,23 0 0 1 620,373V373A23,23 0 0 1 597,396H343A23,23 0 0 1 320,373V373A23,23 0 0 1 343,350Z", ink),
+        fill("M343,440H687A23,23 0 0 1 710,463V463A23,23 0 0 1 687,486H343A23,23 0 0 1 320,463V463A23,23 0 0 1 343,440Z", ink),
+    )
+    val strokes = listOf(
+        "M790,600Q780,745 560,740",
+        "M602,708L560,740L600,772",
+    )
+    ImageVector.Builder(
+        name = "app_logo",
+        defaultWidth = 108.dp,
+        defaultHeight = 108.dp,
+        viewportWidth = 1024f,
+        viewportHeight = 1024f
+    ).apply {
+        addGroup(pivotX = 512f, pivotY = 512f, scaleX = 0.855f, scaleY = 0.855f)
+        shapes.forEach { (path, color, _) ->
+            addPath(PathParser().parsePathString(path).toNodes(), fill = SolidColor(color))
+        }
+        strokes.forEach { path ->
+            addPath(
+                PathParser().parsePathString(path).toNodes(),
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 26f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+        }
+        clearGroup()
+    }.build()
 }
 
 internal val icon_add_photo: ImageVector by lazy {
