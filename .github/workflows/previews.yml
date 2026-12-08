@@ -61,9 +61,11 @@ jobs:
         run: |
           compile_sdk=$(sed -nE 's/^android-compileSdk[[:space:]]*=[[:space:]]*"([0-9]+)".*/\1/p' gradle/libs.versions.toml)
           : "${compile_sdk:?could not read android-compileSdk from gradle/libs.versions.toml}"
+          minor=$(sed -nE 's/^android-compileSdkMinor[[:space:]]*=[[:space:]]*"([0-9]+)".*/\1/p' gradle/libs.versions.toml)
+          platform="${compile_sdk}${minor:+.$minor}"
           android --version
           android --sdk="$ANDROID_HOME" sdk install \
-            "platforms/android-${compile_sdk}" \
+            "platforms/android-${platform}" \
             "build-tools/${compile_sdk}.0.0"
           android --sdk="$ANDROID_HOME" sdk list
 

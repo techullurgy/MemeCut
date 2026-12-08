@@ -20,8 +20,17 @@ dependencies {
 }
 
 android {
+    sourceSets.getByName("main") {
+        manifest.srcFile("AndroidManifest.xml")
+        res.directories.add("res")
+    }
+
     namespace = "com.techullurgy.memecut"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.techullurgy.memecut"
