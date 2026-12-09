@@ -1,7 +1,7 @@
 name: Previews
 
 # Renders every Compose @Preview of every android-application module and publishes the images
-# as a zip attached to a draft release named "Previews-<branch>".
+# as a zip, together with the Android debug APK, attached to a draft release named "Previews-<branch>".
 on:
   push:
     branches-ignore:
@@ -35,6 +35,7 @@ jobs:
             echo "RELEASE_NAME=Previews-${BRANCH_NAME}"
             echo "RELEASE_TAG=previews-${safe}"
             echo "ZIP_NAME=Previews-${safe}.zip"
+            echo "APK_NAME=MemeCut-${safe}-debug.apk"
           } >> "$GITHUB_ENV"
 
       # ---- Java + Gradle ------------------------------------------------------------------
@@ -78,10 +79,21 @@ jobs:
           (cd previews && zip -r -q "../${ZIP_NAME}" .)
           ls -l "${ZIP_NAME}"
 
+      # ---- Debug APK ----------------------------------------------------------------------
+      - name: Build Android debug APK
+        run: |
+          ./gradlew :androidApp:assembleDebug --stacktrace
+          apk=$(find androidApp/build/outputs/apk/debug -name '*.apk' | head -n1)
+          : "${apk:?debug APK not found}"
+          cp "$apk" "${APK_NAME}"
+          ls -l "${APK_NAME}"
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.RELEASE_TAG }}
-          path: ${{ env.ZIP_NAME }}
+          path: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.APK_NAME }}
           retention-days: 7
 
       # ---- Draft release ------------------------------------------------------------------
@@ -106,17 +118,21 @@ jobs:
             id=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" --input - <<<"$payload" --jq .id)
           fi
 
-          # Replace the asset of the same name, if any.
-          old=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${id}/assets" \
-                  --jq ".[] | select(.name == \"${ZIP_NAME}\") | .id")
-          for a in $old; do
-            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${a}"
-          done
-
-          curl -fsS -X POST \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "Content-Type: application/zip" \
-            --data-binary "@${ZIP_NAME}" \
-            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${id}/assets?name=${ZIP_NAME}" > /dev/null
-          echo "Uploaded ${ZIP_NAME} to draft release ${RELEASE_NAME}"
+          # Replace each asset of the same name, then upload the fresh files.
+          upload() {
+            file="$1"; type="$2"
+            old=$(gh api "repos/${GITHUB_REPOSITORY}/releases/${id}/assets" \
+                    --jq ".[] | select(.name == \"${file}\") | .id")
+            for a in $old; do
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/assets/${a}"
+            done
+            curl -fsS -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: ${type}" \
+              --data-binary "@${file}" \
+              "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${id}/assets?name=${file}" > /dev/null
+            echo "Uploaded ${file} to draft release ${RELEASE_NAME}"
+          }
+          upload "${ZIP_NAME}" application/zip
+          upload "${APK_NAME}" application/vnd.android.package-archive

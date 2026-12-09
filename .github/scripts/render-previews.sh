@@ -96,7 +96,7 @@ fi
   echo "- **Commit:** [\`${GITHUB_SHA:0:7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
   echo "- **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
   echo "- **Updated:** $(date -u '+%Y-%m-%d %H:%M UTC')"
-  echo "- **Asset:** \`${ZIP_NAME}\`"
+  echo "- **Assets:** \`${ZIP_NAME}\` (rendered previews), \`${APK_NAME}\` (Android debug APK)"
 } > "$BODY_FILE"
 
 echo "Rendered $total preview image(s)."
