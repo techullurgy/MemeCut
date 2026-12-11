@@ -3,13 +3,13 @@
 #
 # Output (relative to the repo root):
 #   previews/<module>/...png   rendered images (this is what gets zipped)
-#   previews-body.md           release description
+#   previews-summary.md        markdown table for the release description
 #
 # Requires: `android` CLI on PATH, JDK, the Gradle wrapper, and an installed Android SDK.
 set -euo pipefail
 
 OUT_DIR="previews"
-BODY_FILE="previews-body.md"
+SUMMARY_FILE="previews-summary.md"
 TOML="gradle/libs.versions.toml"
 
 # --- 1. Discover android-application modules -------------------------------------------------
@@ -85,18 +85,11 @@ if [ "$total" -eq 0 ]; then
   exit 1
 fi
 
-# --- 3. Release description ------------------------------------------------------------------
+# --- 3. Summary table (embedded in the release description by the workflow) --------------------
 {
-  echo "Rendered Compose previews for branch \`${BRANCH_NAME}\`."
-  echo
   echo "| Module | Previews found | Images rendered |"
   echo "| --- | ---: | ---: |"
   printf '%s' "$rows"
-  echo
-  echo "- **Commit:** [\`${GITHUB_SHA:0:7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA})"
-  echo "- **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-  echo "- **Updated:** $(date -u '+%Y-%m-%d %H:%M UTC')"
-  echo "- **Assets:** \`${ZIP_NAME}\` (rendered previews), \`${APK_NAME}\` (Android debug APK)"
-} > "$BODY_FILE"
+} > "$SUMMARY_FILE"
 
 echo "Rendered $total preview image(s)."
