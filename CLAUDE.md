@@ -8,7 +8,7 @@ MemeCut is a Kotlin Multiplatform + Compose Multiplatform meme editor (pick a te
 
 ## Build & run
 
-Gradle wrapper is used (`./gradlew`). `gradle/wrapper/gradle-wrapper.properties` is **not committed**: it is generated from `gradle-wrapper.properties.template` by `gradle-wrapper-setup.sh`, which defaults to Gradle 9.9.3 (override with the `GRADLE_DISTRIBUTION_URL` env var; the checksum in the template must match):
+Gradle wrapper is used (`./gradlew`). `gradle/wrapper/gradle-wrapper.properties` is **not committed**: it is generated from `gradle-wrapper.properties.template` by `gradle-wrapper-setup.sh`, which defaults to Gradle 9.9.4 (override with the `GRADLE_DISTRIBUTION_URL` env var; the checksum in the template must match):
 
 ```bash
 sh gradle-wrapper-setup.sh

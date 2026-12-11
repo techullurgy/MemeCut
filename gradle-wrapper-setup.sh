@@ -2,7 +2,7 @@
 
 set -eu
 
-GRADLE_DISTRIBUTION_URL="${GRADLE_DISTRIBUTION_URL:-https://services.gradle.org/distributions/gradle-9.9.3-bin.zip}"
+GRADLE_DISTRIBUTION_URL="${GRADLE_DISTRIBUTION_URL:-https://services.gradle.org/distributions/gradle-9.9.4-bin.zip}"
 
 TEMPLATE="gradle/wrapper/gradle-wrapper.properties.template"
 TARGET="gradle/wrapper/gradle-wrapper.properties"
