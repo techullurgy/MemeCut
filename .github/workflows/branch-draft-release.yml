@@ -6,6 +6,8 @@ name: Branch Draft Release
 #   - iOS simulator debug app (zipped .app)
 #   - Desktop (JVM) installers: .deb (Linux), .dmg (macOS), .msi (Windows)
 # (This app has no server module, so there is no server jar.)
+# The Android job builds every module; the desktop and iOS jobs write a settings.local.properties that loads only the
+# module they need (see CLAUDE.md, "Loading only part of the build").
 # The release is only created/updated when ALL builds succeed, so the draft never holds a partial set.
 on:
   push:
@@ -132,6 +134,9 @@ jobs:
       - name: Generate Gradle wrapper properties
         run: sh gradle-wrapper-setup.sh
 
+      - name: Load only the modules this job needs
+        run: echo "modules=desktopApp" > settings.local.properties
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Install Linux packaging tools
@@ -172,6 +177,10 @@ jobs:
 
       - name: Generate Gradle wrapper properties
         run: sh gradle-wrapper-setup.sh
+
+      # The Xcode project only needs :shared (the Kotlin framework), not the other app shells.
+      - name: Load only the modules this job needs
+        run: echo "modules=shared" > settings.local.properties
 
       - uses: gradle/actions/setup-gradle@v4
 

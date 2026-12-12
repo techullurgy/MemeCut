@@ -1,0 +1,11 @@
+# Copy to settings.local.properties to load only part of the build (the copy is gitignored).
+# Without that file every module is included, which is what CI's Android job and fresh clones get.
+#
+# `modules` is a list of module names, separated by commas and/or spaces; a trailing "\" continues it on the next
+# line. Only these modules are included, plus every module they depend on (read from their build.gradle.kts:
+# project(":name") and typesafe projects.camelName references). Available: shared, androidApp, desktopApp, webApp.
+#
+# .properties files have no end-of-line comments: put `#` comments on their own line.
+modules=desktopApp
+#
+# One run, no file:  ./gradlew -Pmemecut.modules=desktopApp :desktopApp:run   (the -P value wins over the file)

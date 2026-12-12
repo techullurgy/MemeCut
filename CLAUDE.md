@@ -26,6 +26,22 @@ Common tasks:
 
 iOS: open `iosApp/iosApp.xcodeproj` in Xcode (it consumes the `Shared` static framework from `:shared`).
 
+## Loading only part of the build
+
+`settings.gradle.kts` registers every module in `allModules` (name → folder): `shared`, `androidApp`, `desktopApp`, `webApp`. An optional, gitignored `settings.local.properties` in the repo root narrows the build so a task for one target configures only what it needs:
+
+```bash
+cp settings.local.properties.example settings.local.properties   # contains: modules=desktopApp
+```
+
+- `modules=a, b` (comma and/or space separated): only these modules **plus every module they depend on**, found by reading each `build.gradle.kts` for `project(":name")` and typesafe `projects.camelName` references. E.g. `modules=desktopApp` loads `:desktopApp` and `:shared`.
+- No file, or an empty `modules`: every module (fresh clones and the CI Android job).
+- One run without a file: `./gradlew -Pmemecut.modules=desktopApp :desktopApp:run`. The `-P` value wins over the file.
+- Unknown module names or keys fail the sync with a message listing the available modules. Tasks of modules that aren't loaded don't exist (`./gradlew :androidApp:assembleDebug` fails if only `desktopApp` is selected). After editing the file, re-sync in the IDE; on the command line the next `./gradlew` run picks it up.
+- A partial build logs `MemeCut settings: … -> N of 4 modules`.
+- CI (`.github/workflows/branch-draft-release.yml`): the Android job builds everything (no file); the desktop jobs write `modules=desktopApp`, the iOS job `modules=shared` (the Xcode project builds only the Kotlin framework from `:shared`).
+- A new module must be added to `allModules` in `settings.gradle.kts`.
+
 ## Source layout
 
 Plain Gradle with a flat, non-standard source-set layout, configured once in the root `build.gradle.kts` (`layoutDirs`). It applies to every module:
